@@ -41,6 +41,7 @@ function applyFlags(rerender) {
     if (!wp && sel.value === 'corp') { sel.value = 'vocab'; if (id === '#qzSource') QZ = null; sel.onchange(); }
   }
   if (!rerender) return;
+  if ($('#overlay').classList.contains('open')) openWord($('#modal').dataset.id); // an open word card redraws its gated parts (AI boxes, feedback row, report link)
   if (currentView === 'lists') renderLists(); else if (currentView === 'progress') renderAccount();
   else if (currentView === 'browse' || currentView === 'home') refreshVisible();
   else if (currentView === 'workplace') renderCorp();
