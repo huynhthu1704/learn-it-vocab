@@ -1,6 +1,6 @@
 # Design: Switches for more site features
 
-Status: Draft
+Status: Approved (by the Product Owner, 2026-12-03)
 Requirements: REQ-007, REQ-008, REQ-009, REQ-010, REQ-011, REQ-012
 Design tool: none yet. The project has no `designTool` link, so the screens are described here. They reuse the
 components of compass/design/2026-11-27-feature-flags.md (the switch row and the not-available card).
