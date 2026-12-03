@@ -52,6 +52,8 @@ components of compass/design/2026-11-27-feature-flags.md (the switch row and the
   - `#flashcards` shows only the not-available card.
 - **Quiz off:**
   - Hidden: the `Quiz` menu link and the Home "Take a quick quiz" button. "Start learning" stays on its own.
+  - Also hidden (build note, 2026-12-03): the Workplace English "Practise in a quiz" button and the Flashcards
+    result's "Test yourself in a quiz" button, because they lead to the page that is off.
   - `#quiz` shows only the not-available card.
 - **Explanation feedback off:** the "Was this explanation clear? 👍 👎" row is not drawn on word cards.
 - **Streak & known chips off:** the two counters in the header are hidden. The language button and the account

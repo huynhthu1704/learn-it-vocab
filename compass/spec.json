@@ -226,7 +226,7 @@
         "REQ-012"
       ],
       "type": "automated",
-      "status": "Not run",
+      "status": "Pass",
       "file": "tests/flags.test.mjs"
     },
     {
