@@ -72,6 +72,93 @@
         "Given the Firebase script fails to load, When 6 seconds have passed and the page has finished loading, Then every feature is on; Given the Firebase script or the flags read is slow, When 6 seconds pass, Then the site keeps waiting for it and does not switch features on in between"
       ],
       "issue": 17
+    },
+    {
+      "id": "REQ-007",
+      "title": "Admin → Features lists the five new switches",
+      "priority": "Must",
+      "status": "Draft",
+      "intent": "compass/intent/2026-12-03-more-feature-flags.md",
+      "design": "compass/design/2026-12-03-more-feature-flags.md",
+      "issue": 18,
+      "ac": [
+        "Given I am signed in as an admin, When I open Admin → Features, Then below AI and My lists, Learner prompts and Report a mistake I see Workplace English, Flashcards, Quiz, Explanation feedback and Streak & known chips, each with a short description and an on/off switch showing its current state",
+        "Given I am on the Features tab, When I switch one of the new toggles, Then only that flag is saved to meta/info.flags (as in REQ-001), and learners see it on their next page load",
+        "Given the switches cannot be loaded, or a new switch is missing from meta/info.flags, When anyone loads the site, Then that feature is on (REQ-006 applies to every new switch)"
+      ]
+    },
+    {
+      "id": "REQ-008",
+      "title": "Workplace English can be switched off",
+      "priority": "Must",
+      "status": "Draft",
+      "intent": "compass/intent/2026-12-03-more-feature-flags.md",
+      "design": "compass/design/2026-12-03-more-feature-flags.md",
+      "issue": 18,
+      "ac": [
+        "Given Workplace English is off, When a learner views the site, Then the Workplace English menu link and the Workplace English band on Home are hidden",
+        "Given Workplace English is off, When a learner opens #workplace directly, Then they see only \"This feature is not available right now\" with a Back to Home button",
+        "Given Workplace English is off, When a learner opens Flashcards or Quiz, Then the source choice offers only IT vocabulary, and a source left on Workplace English from an earlier visit switches to IT vocabulary",
+        "Given this switch is off, When an admin uses the site, Then the admin still sees the Workplace English page, link, band and source choice"
+      ]
+    },
+    {
+      "id": "REQ-009",
+      "title": "Flashcards can be switched off",
+      "priority": "Must",
+      "status": "Draft",
+      "intent": "compass/intent/2026-12-03-more-feature-flags.md",
+      "design": "compass/design/2026-12-03-more-feature-flags.md",
+      "issue": 18,
+      "ac": [
+        "Given Flashcards is off, When a learner views the site, Then the Flashcards menu link, the \"words to review today\" bar, the Workplace English \"Learn with flashcards\" button and the Quiz result's \"Practise with flashcards\" button are hidden",
+        "Given Flashcards is off, When a learner sees the Home band \"Open flashcards\" or picks a level (\"Start learning … words\"), Then those buttons open Browse words instead",
+        "Given Flashcards is off, When a learner opens #flashcards directly, Then they see only \"This feature is not available right now\" with a Back to Home button",
+        "Given Flashcards is off, When a learner's review dates come due, Then their saved progress and review dates are kept unchanged",
+        "Given this switch is off, When an admin uses the site, Then the admin still sees the Flashcards page, link and every button that leads to it"
+      ]
+    },
+    {
+      "id": "REQ-010",
+      "title": "Quiz can be switched off",
+      "priority": "Must",
+      "status": "Draft",
+      "intent": "compass/intent/2026-12-03-more-feature-flags.md",
+      "design": "compass/design/2026-12-03-more-feature-flags.md",
+      "issue": 18,
+      "ac": [
+        "Given Quiz is off, When a learner views the site, Then the Quiz menu link and the Home \"Take a quick quiz\" button are hidden",
+        "Given Quiz is off, When a learner opens #quiz directly, Then they see only \"This feature is not available right now\" with a Back to Home button",
+        "Given this switch is off, When an admin uses the site, Then the admin still sees the Quiz page, link and Home button"
+      ]
+    },
+    {
+      "id": "REQ-011",
+      "title": "Explanation feedback can be switched off",
+      "priority": "Should",
+      "status": "Draft",
+      "intent": "compass/intent/2026-12-03-more-feature-flags.md",
+      "design": "compass/design/2026-12-03-more-feature-flags.md",
+      "issue": 18,
+      "ac": [
+        "Given Explanation feedback is off, When a learner opens a word card, Then the \"Was this explanation clear? 👍 👎\" row is not shown",
+        "Given Explanation feedback is off, When an admin looks at Insights, Then feedback given before stays counted (nothing is deleted)",
+        "Given this switch is off, When an admin uses the site, Then the admin still sees the feedback row"
+      ]
+    },
+    {
+      "id": "REQ-012",
+      "title": "Streak & known chips can be switched off",
+      "priority": "Should",
+      "status": "Draft",
+      "intent": "compass/intent/2026-12-03-more-feature-flags.md",
+      "design": "compass/design/2026-12-03-more-feature-flags.md",
+      "issue": 18,
+      "ac": [
+        "Given Streak & known chips is off, When a learner views any page, Then the streak and known-words counters in the header are hidden",
+        "Given Streak & known chips is off, When a learner keeps practising, Then their streak and known words are still counted and saved, and My profile still shows them",
+        "Given this switch is off, When an admin uses the site, Then the admin still sees the header counters"
+      ]
     }
   ],
   "tests": [
@@ -123,6 +210,56 @@
       "reqIds": [
         "REQ-002",
         "REQ-005"
+      ],
+      "type": "manual",
+      "status": "Not run"
+    },
+    {
+      "id": "TC-006",
+      "title": "The five new flags (workplace, flashcards, quiz, feedback, chips) are on when missing or unreadable, off for learners only when explicitly false, and listed on the Features tab with a label and description",
+      "reqIds": [
+        "REQ-007",
+        "REQ-008",
+        "REQ-009",
+        "REQ-010",
+        "REQ-011",
+        "REQ-012"
+      ],
+      "type": "automated",
+      "status": "Not run",
+      "file": "tests/flags.test.mjs"
+    },
+    {
+      "id": "TC-007",
+      "title": "Admin → Features shows the eight switches in order; switching each new one saves only that key in meta/info.flags, survives a reload, and a learner sees it on the next load",
+      "reqIds": [
+        "REQ-007"
+      ],
+      "type": "manual",
+      "status": "Not run"
+    },
+    {
+      "id": "TC-008",
+      "title": "As a learner, with each new switch off in turn: (Workplace English) no menu link, no Home band, #workplace shows the not-available card, Flashcards and Quiz offer only IT vocabulary even if Workplace English was chosen before; (Flashcards) no menu link, no review bar, no \"Learn with flashcards\" or \"Practise with flashcards\" buttons, the Home band and the level picker open Browse words, #flashcards shows the not-available card, and progress and review dates are unchanged; (Quiz) no menu link, no Home quiz button, #quiz shows the not-available card; (feedback) no 👍 👎 row on word cards, and Insights still counts earlier feedback; (chips) no header counters, while practising still updates the streak and known words on My profile",
+      "reqIds": [
+        "REQ-008",
+        "REQ-009",
+        "REQ-010",
+        "REQ-011",
+        "REQ-012"
+      ],
+      "type": "manual",
+      "status": "Not run"
+    },
+    {
+      "id": "TC-009",
+      "title": "As an admin, with every new switch off: the Workplace English, Flashcards and Quiz pages, links, Home band and buttons, the feedback row and the header counters all show; after signing out, the same browser shows the learner view",
+      "reqIds": [
+        "REQ-008",
+        "REQ-009",
+        "REQ-010",
+        "REQ-011",
+        "REQ-012"
       ],
       "type": "manual",
       "status": "Not run"
