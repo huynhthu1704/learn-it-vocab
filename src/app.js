@@ -523,7 +523,7 @@ function startFC() {
 const guestHint = () => isGuest() ? `<p class="hint guest-hint">Practice mode: <a href="#" data-signin>sign in</a> to keep track of the words you know.</p>` : '';
 function renderFC() {
   if (!FC.queue.length) {
-    $('#fcArea').innerHTML = `<div class="card" style="padding:40px;text-align:center;border-radius:28px"><div class="result-big" style="color:var(--l1)">${FC.got}</div><p style="font-size:18px;font-weight:700">${FC.corp ? 'phrases learned in this set' : 'words learned in this set'}</p><p style="color:var(--muted)">You repeated ${FC.again} card${FC.again === 1 ? '' : 's'}. Keep going to build your streak.</p><div class="fc-actions"><button class="btn primary" id="fcAgain">Next set of 10</button>${feat('quiz') ? '<a class="btn secondary" href="#quiz">Test yourself in a quiz</a>' : ''}</div></div>`;
+    $('#fcArea').innerHTML = `<div class="card" style="padding:40px;text-align:center;border-radius:28px"><div class="result-big" style="color:var(--l1)">${FC.got}</div><p style="font-size:18px;font-weight:700">${FC.corp ? 'phrases learned in this set' : 'words learned in this set'}</p><p style="color:var(--muted)">You repeated ${FC.again} card${FC.again === 1 ? '' : 's'}. Keep going to build your streak.</p><div class="fc-actions"><button class="btn primary" id="fcAgain">Next set of 10</button><a class="btn secondary${feat('quiz') ? '' : ' flag-off'}" href="#quiz" data-needs="quiz">Test yourself in a quiz</a></div></div>`;
     $('#fcAgain').onclick = startFC; practised(0); return;
   }
   if (FC.corp) return renderCorpFC();
@@ -572,7 +572,7 @@ function renderCorpFC() {
 }
 $('#fcStart').onclick = startFC;
 document.addEventListener('keydown', e => {
-  if (currentView !== 'flashcards' || !FC || !$('#fc') || e.target.matches('input,select')) return;
+  if (currentView !== 'flashcards' || !FC || !$('#fc') || $('#v-flashcards').classList.contains('feat-off') || e.target.matches('input,select')) return;
   if (e.key === ' ') { e.preventDefault(); $('#fc').classList.toggle('flip'); }
   if (e.key === '1') $('#fcNo').click(); if (e.key === '2') $('#fcYes').click();
 });
@@ -617,7 +617,7 @@ function renderQ() {
     S.quizzes++; S.best = Math.max(S.best, QZ.score); track('score', QZ.score); practised(0);
     $('#quizArea').innerHTML = `<div class="card qcard" style="text-align:center"><div class="eyebrow">Quiz complete</div><div class="result-big" style="margin:14px 0">${QZ.score}/10</div><p style="color:var(--muted)">${QZ.score >= 8 ? 'Excellent work!' : QZ.score >= 5 ? 'Good job. Review the words below.' : 'Keep practising, you will get there.'}</p>
       ${QZ.wrong.length ? `<div style="text-align:left;margin-top:18px"><b>Words to review</b><ul class="review" data-notr>${QZ.wrong.map(w => w.cat ? `<li><b>${esc(w.p)}</b> · ${esc(meaningOf(w))}</li>` : `<li><a href="#" data-open="${w.id}" style="font-weight:700">${esc(w.t)}</a> <span class="ipa">${esc(w.i)}</span> · ${esc(meaningOf(w))}</li>`).join('')}</ul></div>` : ''}
-      <div class="fc-actions"><button class="btn primary" id="qzAgain">New quiz</button>${feat('flashcards') ? '<a class="btn secondary" href="#flashcards">Practise with flashcards</a>' : ''}</div></div>`;
+      <div class="fc-actions"><button class="btn primary" id="qzAgain">New quiz</button><a class="btn secondary${feat('flashcards') ? '' : ' flag-off'}" href="#flashcards" data-needs="flashcards">Practise with flashcards</a></div></div>`;
     $('#qzAgain').onclick = startQuiz; return;
   }
   const w = q.w; const L = q.corp ? { c: '#2563EB', t: '#E8F0FE', name: CATS[w.cat].n } : LEVELS[w.l];
@@ -714,7 +714,7 @@ function route() {
 // Open Flashcards or Quiz: start a deck or quiz if none is running. A page whose switch is off shows only its
 // not-available card and starts nothing.
 function openPractice(v) {
-  if (!gateView(v)) return;
+  if (!gateView(v)) { if (v === 'flashcards') FC = null; else QZ = null; return; } // drop a running deck or quiz, so nothing hidden can change progress
   if (v === 'flashcards') {
     $('#fcSource').onchange();
     if (!FC) { const due = dueIds().length; if ($('#fcSource').value === 'corp') startFC(); else { if (due) $('#fcMode').value = 'due'; else if ($('#fcMode').value === 'due') $('#fcMode').value = 'new'; startFC(); } }

@@ -30,6 +30,8 @@ function applyFlags(rerender) {
   flagHide('#wpSection', !wp);
   flagHide('#v-home .ctas a[href="#quiz"], #cPractice', !qz);
   flagHide('#ctaFlash, #cLearn', !fc); flagHide('#ctaBrowse', fc);
+  flagHide('[data-needs="flashcards"]', !fc); flagHide('[data-needs="quiz"]', !qz); // result buttons drawn before the flags changed
+  const lv = $('#lvGo'); if (lv) lv.setAttribute('href', fc ? '#flashcards' : '#browse');
   flagHide('#streakChip, #knownChip', !feat('chips'));
   updateDue();
   // Workplace English off: Flashcards and Quiz offer IT vocabulary only, and a Workplace English deck or quiz restarts.
