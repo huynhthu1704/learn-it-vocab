@@ -143,7 +143,7 @@ function dueIds() { const t = today(); return Object.entries(S.review || {}).fil
 function setKnown(id, yes) { if (yes) { S.known[id] = 1; delete S.learning[id]; if (S.review) delete S.review[id]; } else { S.learning[id] = 1; delete S.known[id]; schedule(id, 0); } practised(); updateDue(); }
 function updateDue() {
   const n = dueIds().length, bar = $('#dueBar'); if (!bar) return;
-  bar.style.display = n ? '' : 'none';
+  bar.style.display = n && feat('flashcards') ? '' : 'none';
   bar.innerHTML = n ? `${svg('time', '#B45309', 18, 2)}<span><b>${n}</b> ${n === 1 ? 'word to review today' : 'words to review today'}</span><a class="btn sm primary" href="#flashcards" data-review>Review now</a>` : '';
   const opt = $('#fcMode option[value="due"]'); if (opt) opt.textContent = `Due for review (${n})`;
 }
@@ -285,7 +285,7 @@ function openWord(id, list) {
         <button class="btn secondary" data-star="${w.id}">${starIcon(S.saved[w.id], 18)} ${S.saved[w.id] ? 'Saved' : 'Save'}</button>
       </div>
       ${rel.length ? `<div><div class="eyebrow" style="margin-bottom:8px;color:var(--muted)">More words on this topic</div><div class="related" data-notr>${rel.map(r => `<button data-open="${r.id}">${esc(r.t)}</button>`).join('')}</div></div>` : ''}
-      <div class="fbk"><span>Was this explanation clear?</span><button class="fbk-b ${(S.stats?.fb || {})[w.id] === 1 ? 'on' : ''}" data-fb="1" data-fbid="${w.id}" aria-label="Yes, clear">👍</button><button class="fbk-b ${(S.stats?.fb || {})[w.id] === -1 ? 'on' : ''}" data-fb="-1" data-fbid="${w.id}" aria-label="No, confusing">👎</button></div>
+      ${feat('feedback') ? `<div class="fbk"><span>Was this explanation clear?</span><button class="fbk-b ${(S.stats?.fb || {})[w.id] === 1 ? 'on' : ''}" data-fb="1" data-fbid="${w.id}" aria-label="Yes, clear">👍</button><button class="fbk-b ${(S.stats?.fb || {})[w.id] === -1 ? 'on' : ''}" data-fb="-1" data-fbid="${w.id}" aria-label="No, confusing">👎</button></div>` : ''}
       <div style="display:flex;gap:14px;flex-wrap:wrap">${feat('report') ? `<button class="reportlink" data-report="${w.id}">${svg('flag', '#5B6475', 15, 2)}<span>Report a wrong meaning or example</span></button>` : ''}${cloudAdmin ? `<button class="reportlink" data-adminedit="${w.id}">${svg('edit', '#5B6475', 15, 2)}<span>Edit this word</span></button>` : ''}</div>
       <div class="closebar"><button class="btn secondary" data-close>${svg('x', '#1B1F2A', 18, 2.2)} Close</button></div>
       ${idx >= 0 ? `<div class="navarrows"><button class="btn ghost sm" data-step="-1" ${idx <= 0 ? 'disabled' : ''}>${svg('back', '#1B1F2A', 18, 2)} Previous</button><span class="count">${idx + 1} / ${fmt(modalList.length)}</span><button class="btn ghost sm" data-step="1" ${idx >= modalList.length - 1 ? 'disabled' : ''}>Next ${svg('arrow', '#1B1F2A', 18, 2)}</button></div>` : ''}
@@ -464,6 +464,7 @@ function corpCard(c) {
   </div>`;
 }
 function renderCorp() {
+  if (!gateView('workplace')) return;
   $('#cType').innerHTML = segHTML([['all', 'All'], ['abbr', 'Abbreviations'], ['term', 'Terms'], ['expr', 'Expressions']], CF.type, 'ct');
   $('#cCats').innerHTML = `<button data-cc="all" class="${CF.cat === 'all' ? 'on' : ''}">All (${CORP.length})</button>` + Object.entries(CATS).map(([k, C]) => `<button data-cc="${k}" class="${CF.cat === k ? 'on' : ''}">${svg(C.i, CF.cat === k ? '#fff' : '#5B6475', 15, 2)}${C.n} (${CORP.filter(c => c.cat === k).length})</button>`).join('');
   const q = norm(CF.q.trim());
@@ -522,7 +523,7 @@ function startFC() {
 const guestHint = () => isGuest() ? `<p class="hint guest-hint">Practice mode: <a href="#" data-signin>sign in</a> to keep track of the words you know.</p>` : '';
 function renderFC() {
   if (!FC.queue.length) {
-    $('#fcArea').innerHTML = `<div class="card" style="padding:40px;text-align:center;border-radius:28px"><div class="result-big" style="color:var(--l1)">${FC.got}</div><p style="font-size:18px;font-weight:700">${FC.corp ? 'phrases learned in this set' : 'words learned in this set'}</p><p style="color:var(--muted)">You repeated ${FC.again} card${FC.again === 1 ? '' : 's'}. Keep going to build your streak.</p><div class="fc-actions"><button class="btn primary" id="fcAgain">Next set of 10</button><a class="btn secondary" href="#quiz">Test yourself in a quiz</a></div></div>`;
+    $('#fcArea').innerHTML = `<div class="card" style="padding:40px;text-align:center;border-radius:28px"><div class="result-big" style="color:var(--l1)">${FC.got}</div><p style="font-size:18px;font-weight:700">${FC.corp ? 'phrases learned in this set' : 'words learned in this set'}</p><p style="color:var(--muted)">You repeated ${FC.again} card${FC.again === 1 ? '' : 's'}. Keep going to build your streak.</p><div class="fc-actions"><button class="btn primary" id="fcAgain">Next set of 10</button><a class="btn secondary${feat('quiz') ? '' : ' flag-off'}" href="#quiz" data-needs="quiz">Test yourself in a quiz</a></div></div>`;
     $('#fcAgain').onclick = startFC; practised(0); return;
   }
   if (FC.corp) return renderCorpFC();
@@ -571,7 +572,7 @@ function renderCorpFC() {
 }
 $('#fcStart').onclick = startFC;
 document.addEventListener('keydown', e => {
-  if (currentView !== 'flashcards' || !FC || !$('#fc') || e.target.matches('input,select')) return;
+  if (currentView !== 'flashcards' || !FC || !$('#fc') || $('#v-flashcards').classList.contains('feat-off') || e.target.matches('input,select')) return;
   if (e.key === ' ') { e.preventDefault(); $('#fc').classList.toggle('flip'); }
   if (e.key === '1') $('#fcNo').click(); if (e.key === '2') $('#fcYes').click();
 });
@@ -616,7 +617,7 @@ function renderQ() {
     S.quizzes++; S.best = Math.max(S.best, QZ.score); track('score', QZ.score); practised(0);
     $('#quizArea').innerHTML = `<div class="card qcard" style="text-align:center"><div class="eyebrow">Quiz complete</div><div class="result-big" style="margin:14px 0">${QZ.score}/10</div><p style="color:var(--muted)">${QZ.score >= 8 ? 'Excellent work!' : QZ.score >= 5 ? 'Good job. Review the words below.' : 'Keep practising, you will get there.'}</p>
       ${QZ.wrong.length ? `<div style="text-align:left;margin-top:18px"><b>Words to review</b><ul class="review" data-notr>${QZ.wrong.map(w => w.cat ? `<li><b>${esc(w.p)}</b> · ${esc(meaningOf(w))}</li>` : `<li><a href="#" data-open="${w.id}" style="font-weight:700">${esc(w.t)}</a> <span class="ipa">${esc(w.i)}</span> · ${esc(meaningOf(w))}</li>`).join('')}</ul></div>` : ''}
-      <div class="fc-actions"><button class="btn primary" id="qzAgain">New quiz</button><a class="btn secondary" href="#flashcards">Practise with flashcards</a></div></div>`;
+      <div class="fc-actions"><button class="btn primary" id="qzAgain">New quiz</button><a class="btn secondary${feat('flashcards') ? '' : ' flag-off'}" href="#flashcards" data-needs="flashcards">Practise with flashcards</a></div></div>`;
     $('#qzAgain').onclick = startQuiz; return;
   }
   const w = q.w; const L = q.corp ? { c: '#2563EB', t: '#E8F0FE', name: CATS[w.cat].n } : LEVELS[w.l];
@@ -710,6 +711,16 @@ function route() {
   $('#overlay').classList.remove('open');
   show(['home', 'browse', 'workplace', 'flashcards', 'quiz', 'progress', 'lists', 'admin'].includes(h) ? h : 'home');
 }
+// Open Flashcards or Quiz: start a deck or quiz if none is running. A page whose switch is off shows only its
+// not-available card and starts nothing.
+function openPractice(v) {
+  if (!gateView(v)) { if (v === 'flashcards') FC = null; else QZ = null; return; } // drop a running deck or quiz, so nothing hidden can change progress
+  if (v === 'flashcards') {
+    $('#fcSource').onchange();
+    if (!FC) { const due = dueIds().length; if ($('#fcSource').value === 'corp') startFC(); else { if (due) $('#fcMode').value = 'due'; else if ($('#fcMode').value === 'due') $('#fcMode').value = 'new'; startFC(); } }
+  }
+  if (v === 'quiz') { $('#qzSource').onchange(); if (!QZ) startQuiz(); }
+}
 function show(v) {
   if (selecting && v !== 'browse') setSelecting(false);
   currentView = lastView = v;
@@ -720,9 +731,7 @@ function show(v) {
   if (v === 'home') renderHome();
   if (v === 'browse') renderBrowse();
   if (v === 'workplace') renderCorp();
-  if (v === 'flashcards') $('#fcSource').onchange.call(null, true);
-  if (v === 'flashcards' && !FC) { const due = dueIds().length; if ($('#fcSource').value === 'corp') startFC(); else { if (due) $('#fcMode').value = 'due'; else if ($('#fcMode').value === 'due') $('#fcMode').value = 'new'; startFC(); } }
-  if (v === 'quiz') { $('#qzSource').onchange(); if (!QZ) startQuiz(); }
+  if (v === 'flashcards' || v === 'quiz') openPractice(v);
   if (v === 'progress') { renderProgress(); renderAccount(); }
   if (v === 'lists') renderLists();
   if (v === 'admin') { if (!ADM.flagSaving) ADM.flags = null; renderAdmin(); } // Features reads the flags fresh each visit

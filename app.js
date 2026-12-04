@@ -143,7 +143,7 @@ function dueIds() { const t = today(); return Object.entries(S.review || {}).fil
 function setKnown(id, yes) { if (yes) { S.known[id] = 1; delete S.learning[id]; if (S.review) delete S.review[id]; } else { S.learning[id] = 1; delete S.known[id]; schedule(id, 0); } practised(); updateDue(); }
 function updateDue() {
   const n = dueIds().length, bar = $('#dueBar'); if (!bar) return;
-  bar.style.display = n ? '' : 'none';
+  bar.style.display = n && feat('flashcards') ? '' : 'none';
   bar.innerHTML = n ? `${svg('time', '#B45309', 18, 2)}<span><b>${n}</b> ${n === 1 ? 'word to review today' : 'words to review today'}</span><a class="btn sm primary" href="#flashcards" data-review>Review now</a>` : '';
   const opt = $('#fcMode option[value="due"]'); if (opt) opt.textContent = `Due for review (${n})`;
 }
@@ -285,7 +285,7 @@ function openWord(id, list) {
         <button class="btn secondary" data-star="${w.id}">${starIcon(S.saved[w.id], 18)} ${S.saved[w.id] ? 'Saved' : 'Save'}</button>
       </div>
       ${rel.length ? `<div><div class="eyebrow" style="margin-bottom:8px;color:var(--muted)">More words on this topic</div><div class="related" data-notr>${rel.map(r => `<button data-open="${r.id}">${esc(r.t)}</button>`).join('')}</div></div>` : ''}
-      <div class="fbk"><span>Was this explanation clear?</span><button class="fbk-b ${(S.stats?.fb || {})[w.id] === 1 ? 'on' : ''}" data-fb="1" data-fbid="${w.id}" aria-label="Yes, clear">👍</button><button class="fbk-b ${(S.stats?.fb || {})[w.id] === -1 ? 'on' : ''}" data-fb="-1" data-fbid="${w.id}" aria-label="No, confusing">👎</button></div>
+      ${feat('feedback') ? `<div class="fbk"><span>Was this explanation clear?</span><button class="fbk-b ${(S.stats?.fb || {})[w.id] === 1 ? 'on' : ''}" data-fb="1" data-fbid="${w.id}" aria-label="Yes, clear">👍</button><button class="fbk-b ${(S.stats?.fb || {})[w.id] === -1 ? 'on' : ''}" data-fb="-1" data-fbid="${w.id}" aria-label="No, confusing">👎</button></div>` : ''}
       <div style="display:flex;gap:14px;flex-wrap:wrap">${feat('report') ? `<button class="reportlink" data-report="${w.id}">${svg('flag', '#5B6475', 15, 2)}<span>Report a wrong meaning or example</span></button>` : ''}${cloudAdmin ? `<button class="reportlink" data-adminedit="${w.id}">${svg('edit', '#5B6475', 15, 2)}<span>Edit this word</span></button>` : ''}</div>
       <div class="closebar"><button class="btn secondary" data-close>${svg('x', '#1B1F2A', 18, 2.2)} Close</button></div>
       ${idx >= 0 ? `<div class="navarrows"><button class="btn ghost sm" data-step="-1" ${idx <= 0 ? 'disabled' : ''}>${svg('back', '#1B1F2A', 18, 2)} Previous</button><span class="count">${idx + 1} / ${fmt(modalList.length)}</span><button class="btn ghost sm" data-step="1" ${idx >= modalList.length - 1 ? 'disabled' : ''}>Next ${svg('arrow', '#1B1F2A', 18, 2)}</button></div>` : ''}
@@ -464,6 +464,7 @@ function corpCard(c) {
   </div>`;
 }
 function renderCorp() {
+  if (!gateView('workplace')) return;
   $('#cType').innerHTML = segHTML([['all', 'All'], ['abbr', 'Abbreviations'], ['term', 'Terms'], ['expr', 'Expressions']], CF.type, 'ct');
   $('#cCats').innerHTML = `<button data-cc="all" class="${CF.cat === 'all' ? 'on' : ''}">All (${CORP.length})</button>` + Object.entries(CATS).map(([k, C]) => `<button data-cc="${k}" class="${CF.cat === k ? 'on' : ''}">${svg(C.i, CF.cat === k ? '#fff' : '#5B6475', 15, 2)}${C.n} (${CORP.filter(c => c.cat === k).length})</button>`).join('');
   const q = norm(CF.q.trim());
@@ -522,7 +523,7 @@ function startFC() {
 const guestHint = () => isGuest() ? `<p class="hint guest-hint">Practice mode: <a href="#" data-signin>sign in</a> to keep track of the words you know.</p>` : '';
 function renderFC() {
   if (!FC.queue.length) {
-    $('#fcArea').innerHTML = `<div class="card" style="padding:40px;text-align:center;border-radius:28px"><div class="result-big" style="color:var(--l1)">${FC.got}</div><p style="font-size:18px;font-weight:700">${FC.corp ? 'phrases learned in this set' : 'words learned in this set'}</p><p style="color:var(--muted)">You repeated ${FC.again} card${FC.again === 1 ? '' : 's'}. Keep going to build your streak.</p><div class="fc-actions"><button class="btn primary" id="fcAgain">Next set of 10</button><a class="btn secondary" href="#quiz">Test yourself in a quiz</a></div></div>`;
+    $('#fcArea').innerHTML = `<div class="card" style="padding:40px;text-align:center;border-radius:28px"><div class="result-big" style="color:var(--l1)">${FC.got}</div><p style="font-size:18px;font-weight:700">${FC.corp ? 'phrases learned in this set' : 'words learned in this set'}</p><p style="color:var(--muted)">You repeated ${FC.again} card${FC.again === 1 ? '' : 's'}. Keep going to build your streak.</p><div class="fc-actions"><button class="btn primary" id="fcAgain">Next set of 10</button><a class="btn secondary${feat('quiz') ? '' : ' flag-off'}" href="#quiz" data-needs="quiz">Test yourself in a quiz</a></div></div>`;
     $('#fcAgain').onclick = startFC; practised(0); return;
   }
   if (FC.corp) return renderCorpFC();
@@ -571,7 +572,7 @@ function renderCorpFC() {
 }
 $('#fcStart').onclick = startFC;
 document.addEventListener('keydown', e => {
-  if (currentView !== 'flashcards' || !FC || !$('#fc') || e.target.matches('input,select')) return;
+  if (currentView !== 'flashcards' || !FC || !$('#fc') || $('#v-flashcards').classList.contains('feat-off') || e.target.matches('input,select')) return;
   if (e.key === ' ') { e.preventDefault(); $('#fc').classList.toggle('flip'); }
   if (e.key === '1') $('#fcNo').click(); if (e.key === '2') $('#fcYes').click();
 });
@@ -616,7 +617,7 @@ function renderQ() {
     S.quizzes++; S.best = Math.max(S.best, QZ.score); track('score', QZ.score); practised(0);
     $('#quizArea').innerHTML = `<div class="card qcard" style="text-align:center"><div class="eyebrow">Quiz complete</div><div class="result-big" style="margin:14px 0">${QZ.score}/10</div><p style="color:var(--muted)">${QZ.score >= 8 ? 'Excellent work!' : QZ.score >= 5 ? 'Good job. Review the words below.' : 'Keep practising, you will get there.'}</p>
       ${QZ.wrong.length ? `<div style="text-align:left;margin-top:18px"><b>Words to review</b><ul class="review" data-notr>${QZ.wrong.map(w => w.cat ? `<li><b>${esc(w.p)}</b> · ${esc(meaningOf(w))}</li>` : `<li><a href="#" data-open="${w.id}" style="font-weight:700">${esc(w.t)}</a> <span class="ipa">${esc(w.i)}</span> · ${esc(meaningOf(w))}</li>`).join('')}</ul></div>` : ''}
-      <div class="fc-actions"><button class="btn primary" id="qzAgain">New quiz</button><a class="btn secondary" href="#flashcards">Practise with flashcards</a></div></div>`;
+      <div class="fc-actions"><button class="btn primary" id="qzAgain">New quiz</button><a class="btn secondary${feat('flashcards') ? '' : ' flag-off'}" href="#flashcards" data-needs="flashcards">Practise with flashcards</a></div></div>`;
     $('#qzAgain').onclick = startQuiz; return;
   }
   const w = q.w; const L = q.corp ? { c: '#2563EB', t: '#E8F0FE', name: CATS[w.cat].n } : LEVELS[w.l];
@@ -684,6 +685,11 @@ const FLAG_LIST = [
   { name: 'ai', label: 'AI and My lists', desc: 'The My lists page and its AI word extraction, and the AI-written plain explanations and stories on word cards.' },
   { name: 'prompts', label: 'Learner prompts', desc: 'The role picker, level picker and sign-in invite that open by themselves on a first visit.' },
   { name: 'report', label: 'Report a mistake', desc: 'The report links on word and Workplace English cards.' },
+  { name: 'workplace', label: 'Workplace English', desc: 'The Workplace English page and its band on Home, and Workplace English cards in Flashcards and Quiz.' },
+  { name: 'flashcards', label: 'Flashcards', desc: 'The Flashcards page. Buttons that lead to it are hidden or open Browse words instead.' },
+  { name: 'quiz', label: 'Quiz', desc: 'The Quiz page and the Home quiz button.' },
+  { name: 'feedback', label: 'Explanation feedback', desc: "The 'Was this explanation clear? 👍 👎' row on word cards." },
+  { name: 'chips', label: 'Streak & known chips', desc: 'The streak and known-words counters in the header.' },
 ];
 // Keep only the known flags; anything that is not exactly false counts as on.
 function resolveFlags(doc) {
@@ -731,19 +737,51 @@ let cloudUser = null, cloudAdmin = false, cloudMeta = null, cloudSaveT = null, c
 const afterLoad = (fn, ms) => setTimeout(() => { if (document.readyState === 'complete') fn(); else window.addEventListener('load', fn, { once: true }); }, ms);
 const FLAGS = createFlagStore({ timer: afterLoad, cached: (() => { try { return JSON.parse(localStorage.getItem('itv-flags')); } catch (e) { return null; } })() });
 const feat = name => isOn(FLAGS.get(), name, cloudAdmin);
-// Show or hide the flagged links; re-render the open page only when what it shows may have changed.
+const notAvailable = () => `<div class="card" style="padding:28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">${svg('flag', '#5B6475', 36, 1.8)}<h3 style="font-size:20px;margin:0">This feature is not available right now.</h3><a class="btn secondary sm" href="#home">Back to Home</a></div>`;
+// Pages a switch can turn off, and their flag. Home, Browse words, My profile and Admin always stay on.
+const GATED = { lists: 'ai', workplace: 'workplace', flashcards: 'flashcards', quiz: 'quiz' };
+// Show a page, or only its not-available card when its switch is off. Returns whether the page is on.
+function gateView(v) {
+  const el = $('#v-' + v); if (!GATED[v] || !el) return true;
+  const on = feat(GATED[v]);
+  el.classList.toggle('feat-off', !on);
+  if (!on && !el.querySelector(':scope > .feat-na')) el.insertAdjacentHTML('beforeend', `<div class="wrap feat-na">${notAvailable()}</div>`);
+  return on;
+}
+const flagHide = (sel, off) => document.querySelectorAll(sel).forEach(el => el.classList.toggle('flag-off', off));
+// Show or hide the flagged links and buttons; re-render the open page only when what it shows may have changed.
 // Called with rerender only after start-up (from the flag store or sign-in), when currentView exists.
 function applyFlags(rerender) {
   document.querySelectorAll('[data-nav="lists"]').forEach(a => { a.style.display = feat('ai') ? '' : 'none'; });
+  for (const v of ['workplace', 'flashcards', 'quiz']) flagHide(`[data-nav="${v}"]`, !feat(v));
+  Object.keys(GATED).forEach(gateView);
+  const wp = feat('workplace'), fc = feat('flashcards'), qz = feat('quiz');
+  flagHide('#wpSection', !wp);
+  flagHide('#v-home .ctas a[href="#quiz"], #cPractice', !qz);
+  flagHide('#ctaFlash, #cLearn', !fc); flagHide('#ctaBrowse', fc);
+  flagHide('[data-needs="flashcards"]', !fc); flagHide('[data-needs="quiz"]', !qz); // result buttons drawn before the flags changed
+  const lv = $('#lvGo'); if (lv) lv.setAttribute('href', fc ? '#flashcards' : '#browse');
+  flagHide('#streakChip, #knownChip', !feat('chips'));
+  updateDue();
+  // Workplace English off: Flashcards and Quiz offer IT vocabulary only, and a Workplace English deck or quiz restarts.
+  for (const id of ['#fcSource', '#qzSource']) {
+    const sel = $(id), opt = sel.querySelector('option[value="corp"]');
+    opt.hidden = opt.disabled = !wp;
+    if (!wp && sel.value === 'corp') { sel.value = 'vocab'; if (id === '#qzSource') QZ = null; sel.onchange(); }
+  }
+  // An open word card redraws only when a part it gates changed (AI boxes, feedback row, report link), so focus,
+  // open details and the related words are kept otherwise.
+  const cardKey = ['ai', 'feedback', 'report'].map(feat).join(), cardChanged = cardKey !== applyFlags.cardKey; applyFlags.cardKey = cardKey;
   if (!rerender) return;
+  if (cardChanged && $('#overlay').classList.contains('open')) openWord($('#modal').dataset.id);
   if (currentView === 'lists') renderLists(); else if (currentView === 'progress') renderAccount();
   else if (currentView === 'browse' || currentView === 'home') refreshVisible();
   else if (currentView === 'workplace') renderCorp();
-  else if (currentView === 'flashcards' && FC) renderFC();
+  else if (currentView === 'flashcards' && FC && gateView('flashcards')) renderFC();
+  else if (currentView === 'flashcards' || currentView === 'quiz') openPractice(currentView);
 }
 FLAGS.onChange((f, changed) => { try { localStorage.setItem('itv-flags', JSON.stringify(f)); } catch (e) {} applyFlags(changed); });
 applyFlags(false);
-const notAvailable = () => `<div class="card" style="padding:28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">${svg('flag', '#5B6475', 36, 1.8)}<h3 style="font-size:20px;margin:0">This feature is not available right now.</h3><a class="btn secondary sm" href="#home">Back to Home</a></div>`;
 // Until an admin syncs (old layout), fill in what the built-in data has and Firestore does not yet.
 function mergeBuiltin(list, builtin, layout) {
   if ((layout || 1) >= 2) return builtin === BUILTIN_WORDS ? list.filter(o => !MERGED[o.id]) : list;
@@ -1010,7 +1048,7 @@ function finishLevel(level, how, score) {
     <h3 style="font-size:24px;margin:0">${how === 'test' ? 'Your level:' : 'Level set:'} ${L.name}</h3>
     ${score != null ? `<p style="margin:0;color:var(--muted)"><span>You got</span> <b>${score}/${LEVEL_TEST.length}</b> <span>words right.</span></p>` : ''}
     <p style="margin:0;color:var(--muted)">${n ? `<b>${fmt(n)}</b> <span>Beginner words are marked as known. Unmark any word you're not sure about.</span>` : S.levelPending ? 'Sign in and the Beginner words will be marked as known, so you can skip them.' : 'Start with the words at this level. You can change your level any time in My profile.'}</p>
-    <a class="btn primary lg" href="#flashcards" id="lvGo" style="width:100%">Start learning ${L.name} words</a></div>`);
+    <a class="btn primary lg" href="${feat('flashcards') ? '#flashcards' : '#browse'}" id="lvGo" style="width:100%">Start learning ${L.name} words</a></div>`);
   $('#dlg').classList.add('center'); $('#dlgBox').classList.add('narrow');
   $('#lvGo').onclick = () => closeDlg();
 }
@@ -1408,8 +1446,7 @@ async function fileToText(f) {
 }
 function renderLists() {
   const el = $('#listsArea'); if (!el) return;
-  const head = $('#v-lists .page-head'); if (head) head.style.display = feat('ai') ? '' : 'none';
-  if (!feat('ai')) { el.innerHTML = notAvailable(); return; }
+  if (!gateView('lists')) return;
   if (!window.Cloud || !Cloud.enabled) { el.innerHTML = '<p>Word lists need the online version of the site.</p>'; return; }
   if (!cloudUser) { el.innerHTML = `<div class="card" style="padding:28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">${svg('list', '#2563EB', 40, 1.8)}<h3 style="font-size:22px">Build your own word lists</h3><p style="color:var(--muted);margin:0;max-width:520px">Upload lecture notes, a requirement document or an email. AI picks out the key words and adds meanings in English, Vietnamese, Korean and French. Sign in to keep your lists.</p>${signInButton('lsSignIn')}</div>`; $('#lsSignIn').onclick = () => doSignIn($('#lsSignIn')); return; }
   if (LST.open) return renderOneList(el);
@@ -1831,6 +1868,16 @@ function route() {
   $('#overlay').classList.remove('open');
   show(['home', 'browse', 'workplace', 'flashcards', 'quiz', 'progress', 'lists', 'admin'].includes(h) ? h : 'home');
 }
+// Open Flashcards or Quiz: start a deck or quiz if none is running. A page whose switch is off shows only its
+// not-available card and starts nothing.
+function openPractice(v) {
+  if (!gateView(v)) { if (v === 'flashcards') FC = null; else QZ = null; return; } // drop a running deck or quiz, so nothing hidden can change progress
+  if (v === 'flashcards') {
+    $('#fcSource').onchange();
+    if (!FC) { const due = dueIds().length; if ($('#fcSource').value === 'corp') startFC(); else { if (due) $('#fcMode').value = 'due'; else if ($('#fcMode').value === 'due') $('#fcMode').value = 'new'; startFC(); } }
+  }
+  if (v === 'quiz') { $('#qzSource').onchange(); if (!QZ) startQuiz(); }
+}
 function show(v) {
   if (selecting && v !== 'browse') setSelecting(false);
   currentView = lastView = v;
@@ -1841,9 +1888,7 @@ function show(v) {
   if (v === 'home') renderHome();
   if (v === 'browse') renderBrowse();
   if (v === 'workplace') renderCorp();
-  if (v === 'flashcards') $('#fcSource').onchange.call(null, true);
-  if (v === 'flashcards' && !FC) { const due = dueIds().length; if ($('#fcSource').value === 'corp') startFC(); else { if (due) $('#fcMode').value = 'due'; else if ($('#fcMode').value === 'due') $('#fcMode').value = 'new'; startFC(); } }
-  if (v === 'quiz') { $('#qzSource').onchange(); if (!QZ) startQuiz(); }
+  if (v === 'flashcards' || v === 'quiz') openPractice(v);
   if (v === 'progress') { renderProgress(); renderAccount(); }
   if (v === 'lists') renderLists();
   if (v === 'admin') { if (!ADM.flagSaving) ADM.flags = null; renderAdmin(); } // Features reads the flags fresh each visit

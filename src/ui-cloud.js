@@ -8,19 +8,51 @@ let cloudUser = null, cloudAdmin = false, cloudMeta = null, cloudSaveT = null, c
 const afterLoad = (fn, ms) => setTimeout(() => { if (document.readyState === 'complete') fn(); else window.addEventListener('load', fn, { once: true }); }, ms);
 const FLAGS = createFlagStore({ timer: afterLoad, cached: (() => { try { return JSON.parse(localStorage.getItem('itv-flags')); } catch (e) { return null; } })() });
 const feat = name => isOn(FLAGS.get(), name, cloudAdmin);
-// Show or hide the flagged links; re-render the open page only when what it shows may have changed.
+const notAvailable = () => `<div class="card" style="padding:28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">${svg('flag', '#5B6475', 36, 1.8)}<h3 style="font-size:20px;margin:0">This feature is not available right now.</h3><a class="btn secondary sm" href="#home">Back to Home</a></div>`;
+// Pages a switch can turn off, and their flag. Home, Browse words, My profile and Admin always stay on.
+const GATED = { lists: 'ai', workplace: 'workplace', flashcards: 'flashcards', quiz: 'quiz' };
+// Show a page, or only its not-available card when its switch is off. Returns whether the page is on.
+function gateView(v) {
+  const el = $('#v-' + v); if (!GATED[v] || !el) return true;
+  const on = feat(GATED[v]);
+  el.classList.toggle('feat-off', !on);
+  if (!on && !el.querySelector(':scope > .feat-na')) el.insertAdjacentHTML('beforeend', `<div class="wrap feat-na">${notAvailable()}</div>`);
+  return on;
+}
+const flagHide = (sel, off) => document.querySelectorAll(sel).forEach(el => el.classList.toggle('flag-off', off));
+// Show or hide the flagged links and buttons; re-render the open page only when what it shows may have changed.
 // Called with rerender only after start-up (from the flag store or sign-in), when currentView exists.
 function applyFlags(rerender) {
   document.querySelectorAll('[data-nav="lists"]').forEach(a => { a.style.display = feat('ai') ? '' : 'none'; });
+  for (const v of ['workplace', 'flashcards', 'quiz']) flagHide(`[data-nav="${v}"]`, !feat(v));
+  Object.keys(GATED).forEach(gateView);
+  const wp = feat('workplace'), fc = feat('flashcards'), qz = feat('quiz');
+  flagHide('#wpSection', !wp);
+  flagHide('#v-home .ctas a[href="#quiz"], #cPractice', !qz);
+  flagHide('#ctaFlash, #cLearn', !fc); flagHide('#ctaBrowse', fc);
+  flagHide('[data-needs="flashcards"]', !fc); flagHide('[data-needs="quiz"]', !qz); // result buttons drawn before the flags changed
+  const lv = $('#lvGo'); if (lv) lv.setAttribute('href', fc ? '#flashcards' : '#browse');
+  flagHide('#streakChip, #knownChip', !feat('chips'));
+  updateDue();
+  // Workplace English off: Flashcards and Quiz offer IT vocabulary only, and a Workplace English deck or quiz restarts.
+  for (const id of ['#fcSource', '#qzSource']) {
+    const sel = $(id), opt = sel.querySelector('option[value="corp"]');
+    opt.hidden = opt.disabled = !wp;
+    if (!wp && sel.value === 'corp') { sel.value = 'vocab'; if (id === '#qzSource') QZ = null; sel.onchange(); }
+  }
+  // An open word card redraws only when a part it gates changed (AI boxes, feedback row, report link), so focus,
+  // open details and the related words are kept otherwise.
+  const cardKey = ['ai', 'feedback', 'report'].map(feat).join(), cardChanged = cardKey !== applyFlags.cardKey; applyFlags.cardKey = cardKey;
   if (!rerender) return;
+  if (cardChanged && $('#overlay').classList.contains('open')) openWord($('#modal').dataset.id);
   if (currentView === 'lists') renderLists(); else if (currentView === 'progress') renderAccount();
   else if (currentView === 'browse' || currentView === 'home') refreshVisible();
   else if (currentView === 'workplace') renderCorp();
-  else if (currentView === 'flashcards' && FC) renderFC();
+  else if (currentView === 'flashcards' && FC && gateView('flashcards')) renderFC();
+  else if (currentView === 'flashcards' || currentView === 'quiz') openPractice(currentView);
 }
 FLAGS.onChange((f, changed) => { try { localStorage.setItem('itv-flags', JSON.stringify(f)); } catch (e) {} applyFlags(changed); });
 applyFlags(false);
-const notAvailable = () => `<div class="card" style="padding:28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">${svg('flag', '#5B6475', 36, 1.8)}<h3 style="font-size:20px;margin:0">This feature is not available right now.</h3><a class="btn secondary sm" href="#home">Back to Home</a></div>`;
 // Until an admin syncs (old layout), fill in what the built-in data has and Firestore does not yet.
 function mergeBuiltin(list, builtin, layout) {
   if ((layout || 1) >= 2) return builtin === BUILTIN_WORDS ? list.filter(o => !MERGED[o.id]) : list;
@@ -287,7 +319,7 @@ function finishLevel(level, how, score) {
     <h3 style="font-size:24px;margin:0">${how === 'test' ? 'Your level:' : 'Level set:'} ${L.name}</h3>
     ${score != null ? `<p style="margin:0;color:var(--muted)"><span>You got</span> <b>${score}/${LEVEL_TEST.length}</b> <span>words right.</span></p>` : ''}
     <p style="margin:0;color:var(--muted)">${n ? `<b>${fmt(n)}</b> <span>Beginner words are marked as known. Unmark any word you're not sure about.</span>` : S.levelPending ? 'Sign in and the Beginner words will be marked as known, so you can skip them.' : 'Start with the words at this level. You can change your level any time in My profile.'}</p>
-    <a class="btn primary lg" href="#flashcards" id="lvGo" style="width:100%">Start learning ${L.name} words</a></div>`);
+    <a class="btn primary lg" href="${feat('flashcards') ? '#flashcards' : '#browse'}" id="lvGo" style="width:100%">Start learning ${L.name} words</a></div>`);
   $('#dlg').classList.add('center'); $('#dlgBox').classList.add('narrow');
   $('#lvGo').onclick = () => closeDlg();
 }
@@ -685,8 +717,7 @@ async function fileToText(f) {
 }
 function renderLists() {
   const el = $('#listsArea'); if (!el) return;
-  const head = $('#v-lists .page-head'); if (head) head.style.display = feat('ai') ? '' : 'none';
-  if (!feat('ai')) { el.innerHTML = notAvailable(); return; }
+  if (!gateView('lists')) return;
   if (!window.Cloud || !Cloud.enabled) { el.innerHTML = '<p>Word lists need the online version of the site.</p>'; return; }
   if (!cloudUser) { el.innerHTML = `<div class="card" style="padding:28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px">${svg('list', '#2563EB', 40, 1.8)}<h3 style="font-size:22px">Build your own word lists</h3><p style="color:var(--muted);margin:0;max-width:520px">Upload lecture notes, a requirement document or an email. AI picks out the key words and adds meanings in English, Vietnamese, Korean and French. Sign in to keep your lists.</p>${signInButton('lsSignIn')}</div>`; $('#lsSignIn').onclick = () => doSignIn($('#lsSignIn')); return; }
   if (LST.open) return renderOneList(el);

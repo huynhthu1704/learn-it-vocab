@@ -5,6 +5,11 @@ export const FLAG_LIST = [
   { name: 'ai', label: 'AI and My lists', desc: 'The My lists page and its AI word extraction, and the AI-written plain explanations and stories on word cards.' },
   { name: 'prompts', label: 'Learner prompts', desc: 'The role picker, level picker and sign-in invite that open by themselves on a first visit.' },
   { name: 'report', label: 'Report a mistake', desc: 'The report links on word and Workplace English cards.' },
+  { name: 'workplace', label: 'Workplace English', desc: 'The Workplace English page and its band on Home, and Workplace English cards in Flashcards and Quiz.' },
+  { name: 'flashcards', label: 'Flashcards', desc: 'The Flashcards page. Buttons that lead to it are hidden or open Browse words instead.' },
+  { name: 'quiz', label: 'Quiz', desc: 'The Quiz page and the Home quiz button.' },
+  { name: 'feedback', label: 'Explanation feedback', desc: "The 'Was this explanation clear? 👍 👎' row on word cards." },
+  { name: 'chips', label: 'Streak & known chips', desc: 'The streak and known-words counters in the header.' },
 ];
 // Keep only the known flags; anything that is not exactly false counts as on.
 export function resolveFlags(doc) {

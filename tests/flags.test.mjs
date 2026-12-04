@@ -1,4 +1,4 @@
-// TC-001 and TC-002: feature flags (REQ-002 … REQ-006).
+// TC-001 and TC-002: feature flags (REQ-002 … REQ-006). TC-006: the five switches added for REQ-007 … REQ-012.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FLAG_LIST, resolveFlags, isOn, createFlagStore } from '../src/flags.mjs';
@@ -12,7 +12,7 @@ test('TC-001: a missing, unreadable or partial flags document leaves every featu
   assert.deepEqual(resolveFlags({}), ALL_ON);
   assert.deepEqual(resolveFlags({ ai: false }), { ...ALL_ON, ai: false });
   assert.deepEqual(resolveFlags({ ai: 0, report: null, prompts: 'no' }), ALL_ON, 'only an explicit false switches a feature off');
-  const r = resolveFlags({ ai: false, lists: false, quiz: false, updatedAt: 123 });
+  const r = resolveFlags({ ai: false, lists: false, audio: false, updatedAt: 123 });
   assert.deepEqual(Object.keys(r).sort(), FLAG_LIST.map(f => f.name).sort());
   for (const name of Object.keys(ALL_ON)) assert.equal(isOn(null, name, false), true, name);
 });
@@ -71,4 +71,23 @@ test('TC-001: a read that has started and fails ends with every feature on', () 
   const store = createFlagStore({ cached: { ai: false }, timer: () => {} });
   store.reading(); store.set(null);
   assert.deepEqual(store.get(), ALL_ON);
+});
+
+const NEW_FLAGS = ['workplace', 'flashcards', 'quiz', 'feedback', 'chips'];
+
+test('TC-006: the five new flags are on when missing or unreadable, and off for learners only when explicitly false', () => {
+  for (const doc of [null, undefined, 'broken', {}, { ai: false }]) for (const name of NEW_FLAGS) assert.equal(resolveFlags(doc)[name], true, `${name} on for ${JSON.stringify(doc)}`);
+  for (const name of NEW_FLAGS) {
+    for (const v of [0, null, 'no', 'false', undefined]) assert.equal(isOn({ [name]: v }, name, false), true, `${name}=${JSON.stringify(v)} stays on`);
+    assert.equal(isOn({ [name]: false }, name, false), false, `${name} hidden for learners`);
+    assert.equal(isOn({ [name]: false }, name, true), true, `${name} still shown for admins`);
+    const others = resolveFlags({ [name]: false });
+    for (const o of FLAG_LIST) if (o.name !== name) assert.equal(others[o.name], true, `switching ${name} off leaves ${o.name} on`);
+  }
+});
+
+test('TC-006: the Features tab lists the eight switches in the design order, each with a label and description', () => {
+  assert.deepEqual(FLAG_LIST.map(f => f.name), ['ai', 'prompts', 'report', ...NEW_FLAGS]);
+  assert.deepEqual(FLAG_LIST.slice(3).map(f => f.label), ['Workplace English', 'Flashcards', 'Quiz', 'Explanation feedback', 'Streak & known chips']);
+  for (const f of FLAG_LIST) assert.ok(f.label && f.desc, f.name);
 });

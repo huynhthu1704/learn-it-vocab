@@ -32,3 +32,4 @@ single place for lessons. Keep this file under one page.
 - **The Compass portal writes `compass/spec.json` on main:** merge by requirement/test id, never take one side.
 - **Branch every PR from fresh main.** Chained branches conflict after squash-merges.
 - **Fail-safe defaults need a test per failure path:** remote config or data that falls back to a default must be tested when the read is missing, fails, never starts and is slow, before review.
+- **Flag-gated UI must follow later flag changes:** anything drawn before the flags arrive or change (late read, sign-out) must be re-hidden in `applyFlags`, and hidden state (a running deck) must stop acting. Test the flags-arrive-late path.
